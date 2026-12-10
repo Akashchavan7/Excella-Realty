@@ -245,39 +245,77 @@ export function PuneExplorer() {
     };
   }, [hoods.length, active]);
 
+  // Phones: gently advance the neighbourhood cards until the visitor touches the list or picks one.
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || reduce || active || !inView) return;
+    if (!window.matchMedia('(max-width: 1023px)').matches) return;
+    let paused = false;
+    let resume = 0;
+    const pause = () => {
+      paused = true;
+      window.clearTimeout(resume);
+      resume = window.setTimeout(() => (paused = false), 8000);
+    };
+    const id = window.setInterval(() => {
+      if (paused || document.hidden) return;
+      const card = el.firstElementChild as HTMLElement | null;
+      if (!card) return;
+      const step = card.offsetWidth + 12;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
+      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: 'smooth' });
+    }, 3500);
+    el.addEventListener('touchstart', pause, { passive: true });
+    el.addEventListener('pointerdown', pause, { passive: true });
+    el.addEventListener('wheel', pause, { passive: true });
+    return () => {
+      window.clearInterval(id);
+      window.clearTimeout(resume);
+      el.removeEventListener('touchstart', pause);
+      el.removeEventListener('pointerdown', pause);
+      el.removeEventListener('wheel', pause);
+    };
+  }, [reduce, active, inView, hoods.length]);
+
   return (
     <div ref={sectionRef} className="relative grid grid-cols-1 overflow-hidden border border-navy-900/10 bg-white shadow-2xl shadow-navy-900/10 lg:h-[min(86vh,54rem)] lg:grid-cols-[25rem_minmax(0,1fr)]">
       {/* ── Left: neighbourhood image sidebar (desktop) ── */}
       <aside className="relative order-2 flex min-h-0 min-w-0 flex-col border-navy-900/10 bg-white lg:order-1 lg:border-r" aria-label="Neighbourhoods">
         <div className="flex items-center justify-between gap-3 border-b border-navy-900/10 px-5 py-4">
           <p className="eyebrow text-gold-600">Neighbourhoods</p>
-          <p className="text-xs text-stone">{visibleProjects.length} projects mapped</p>
+          <p className="hidden text-xs text-stone lg:block">{visibleProjects.length} projects mapped</p>
+          <p className="flex items-center gap-1.5 text-[0.65rem] font-medium uppercase tracking-[0.16em] text-navy-900/70 lg:hidden">
+            Swipe to explore <ArrowRight className="size-3.5 animate-pulse text-gold-600" aria-hidden />
+          </p>
         </div>
-        <ul ref={listRef} className="no-scrollbar flex gap-3 overflow-x-auto p-4 lg:block lg:flex-1 lg:space-y-0 lg:overflow-y-auto lg:overscroll-contain lg:p-0">
+        <ul ref={listRef} className="no-scrollbar flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto p-4 pr-10 lg:block lg:flex-1 lg:space-y-0 lg:overflow-y-auto lg:overscroll-contain lg:p-0">
           {hoods.map((n) => {
             const isActive = n.id === active;
             return (
-              <li key={n.id} className="w-[78vw] max-w-[320px] shrink-0 lg:w-auto lg:max-w-none">
+              <li key={n.id} className="w-[72vw] max-w-[300px] shrink-0 snap-start lg:w-auto lg:max-w-none">
                 <button
                   type="button"
                   onClick={() => (isActive ? resetView() : selectHood(n.id))}
                   aria-pressed={isActive}
                   className={cn(
-                    'group relative flex w-full items-stretch gap-4 overflow-hidden text-left transition-colors duration-500 lg:border-b lg:border-navy-900/10 lg:px-5 lg:py-2.5',
-                    isActive ? 'bg-sand/80' : 'hover:bg-sand/50',
+                    'group relative flex h-full w-full flex-col items-stretch gap-0 overflow-hidden border text-left shadow-sm transition-colors duration-500 lg:flex-row lg:gap-4 lg:border-0 lg:border-b lg:border-navy-900/10 lg:px-5 lg:py-2.5 lg:shadow-none',
+                    isActive ? 'border-gold-500 bg-sand/80' : 'border-navy-900/15 hover:bg-sand/50',
                   )}
                 >
                   <span className={cn('absolute inset-y-0 left-0 w-0.5 bg-gold-500 transition-transform duration-500', isActive ? 'scale-y-100' : 'scale-y-0')} />
-                  <span className="relative block h-24 w-28 shrink-0 overflow-hidden lg:h-14 lg:w-20">
+                  <span className="relative block h-32 w-full shrink-0 overflow-hidden lg:h-14 lg:w-20">
                     {n.image && (
                       <MediaImage mediaKey={n.image} alt="" fill sizes="120px" className="object-cover transition-transform duration-1000 group-hover:scale-110" />
                     )}
                   </span>
-                  <span className="min-w-0 flex-1 py-1 pr-3 lg:pr-0">
+                  <span className="min-w-0 flex-1 px-4 py-3 lg:p-0 lg:py-1">
                     <span className="display block text-2xl leading-tight text-navy-900 lg:text-[1.35rem]">{n.name}</span>
                     <span className="mt-0.5 block text-xs text-stone">
                       {n.projects.length} {n.projects.length === 1 ? 'project' : 'projects'} ·{' '}
                       {n.projects.some((p) => p.status === 'ongoing') ? <span className="font-medium text-gold-600">Ongoing</span> : 'Delivered'}
+                    </span>
+                    <span className="mt-2 flex items-center gap-1.5 text-[0.65rem] font-medium uppercase tracking-[0.16em] text-navy-900 lg:hidden">
+                      {isActive ? 'Showing on map · tap to reset' : 'Tap to view on map'} <ArrowRight className="size-3 text-gold-600" aria-hidden />
                     </span>
                   </span>
                   <ChevronDown className={cn('mr-4 hidden size-4 shrink-0 self-center text-stone transition-transform duration-500 lg:block lg:mr-0', isActive && 'rotate-180 text-gold-600')} aria-hidden />
