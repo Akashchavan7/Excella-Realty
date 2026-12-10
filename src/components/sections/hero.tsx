@@ -20,11 +20,11 @@ import { cn } from '@/lib/utils';
  */
 
 // Scroll lengths, in viewport heights.
-const VH_PER_SECOND = 12; // pace of the footage
-const INTRO_HOLD = 40; // opening frame held while the intro reads
-const STOP_HOLD = 30; // each later exterior held for its title
+const VH_PER_SECOND = 9; // pace of the footage
+const INTRO_HOLD = 30; // opening frame held while the intro reads
+const STOP_HOLD = 22; // each later exterior held for its title
 const FADE = 22; // the next clip fades in over the end of the current one
-const FINALE_HOLD = 80; // Pune at night, held under the closing figures
+const FINALE_HOLD = 60; // Pune at night, held under the closing figures
 
 const fps = heroFilm.fps;
 const segs = (() => {
@@ -58,7 +58,7 @@ const overlays = {
       : [s.start - 6, s.start + 8, s.start + s.hold + s.play * 0.14, s.start + s.hold + s.play * 0.3],
   ),
   rooms: roomSegs.map((s): Band => [s.start + s.play * 0.04, s.start + s.play * 0.12, s.start + s.play * 0.42, s.start + s.play * 0.56]),
-  finale: [FILM_END - 40, FILM_END - 8, TOTAL + 1, TOTAL + 2] as Band,
+  finale: [FILM_END - 22, FILM_END - 6, TOTAL + 1, TOTAL + 2] as Band,
 };
 
 const chapters = [
@@ -137,9 +137,11 @@ export function Hero() {
   const [finaleOn, setFinaleOn] = useState(false);
 
   const layers = useRef<(HTMLDivElement | null)[]>([]);
+  const medias = useRef<(HTMLDivElement | null)[]>([]);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
   const fills = useRef<(HTMLSpanElement | null)[]>([]);
   const stills = useRef<(HTMLImageElement | null)[]>([]);
+  const endStill = useRef<HTMLImageElement | null>(null);
   const dirty = useRef(true);
 
   // One animation loop drives clip times, layer opacities, overlays and the chapter rail.
@@ -171,6 +173,21 @@ export function Hero() {
           const o = segOpacity(i, pos);
           const layer = layers.current[i];
           if (layer) layer.style.opacity = String(o);
+          // Depth: the footage drifts and pushes in with the scroll, so phones (where clips scrub coarsely, or
+          // sit on a still) still read as a camera moving through the scene. Skipped for reduced motion.
+          const media = medias.current[i];
+          if (media && o > 0) {
+            if (reduce) media.style.transform = '';
+            else {
+              const seg = segs[i]!;
+              const p = Math.min(1, Math.max(0, (pos - seg.start) / (seg.end - seg.start)));
+              const amp = mobile || mode === 'stills' ? 1 : 0.5;
+              const scale = 1.04 + 0.1 * amp * p;
+              const y = (0.5 - p) * 3.2 * amp;
+              const x = (seg.kind === 'in' ? 1 : -1) * (p - 0.5) * 1.6 * amp;
+              media.style.transform = `translate3d(${x}%, ${y}%, 0) scale(${scale})`;
+            }
+          }
           const still = stills.current[i];
           if (still) still.style.opacity = mode === 'video' ? String(stillOpacity(i, pos)) : '1';
           const v = videos.current[i];
@@ -179,6 +196,9 @@ export function Hero() {
           if (!v.seeking && Math.abs(v.currentTime - t) > 0.5 / fps) v.currentTime = t;
           else if (v.seeking) dirty.current = true;
         });
+
+        // The clips are 720p: hand over to the full-resolution closing frame as the film ends.
+        if (endStill.current) endStill.current.style.opacity = String(band(pos, [FILM_END - 16, FILM_END - 6, TOTAL + 1, TOTAL + 2]));
 
         overlayEls.forEach((el) => {
           const [kind, idx] = (el.dataset.overlay ?? '').split(':');
@@ -208,7 +228,7 @@ export function Hero() {
           lastChapter = ch;
           setChapter(ch);
         }
-        const fin = pos > FILM_END - 40;
+        const fin = pos > FILM_END - 22;
         if (fin !== lastFinale) {
           lastFinale = fin;
           setFinaleOn(fin);
@@ -218,7 +238,7 @@ export function Hero() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [scrollYProgress, mode]);
+  }, [scrollYProgress, mode, mobile, reduce]);
 
   const jumpTo = (vh: number) => {
     const el = ref.current;
@@ -234,6 +254,7 @@ export function Hero() {
         {/* Film layers: later clips sit on top so each can fade in over the one before. */}
         {segs.map((s, i) => (
           <div key={s.id} ref={(el) => void (layers.current[i] = el)} className="absolute inset-0" style={{ opacity: i === 0 ? 1 : 0 }} aria-hidden>
+            <div ref={(el) => void (medias.current[i] = el)} className="absolute inset-0 will-change-transform" style={{ transform: 'scale(1.04)' }}>
             {mode === 'video' && (
               <video
                 ref={(el) => void (videos.current[i] = el)}
@@ -268,6 +289,10 @@ export function Hero() {
                 style={{ opacity: 1 }}
               />
             )}
+            {i === last && (
+              <Image ref={endStill} src={heroFilm.finalFrame} alt="" fill unoptimized className="object-cover" style={{ opacity: 0 }} />
+            )}
+            </div>
           </div>
         ))}
 
@@ -319,32 +344,32 @@ export function Hero() {
 
         {/* Closing: the legacy, over Pune at night */}
         <div data-overlay="finale" className={captionClass} style={{ opacity: 0, visibility: 'hidden' }}>
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_45%,rgba(0,0,0,0.5),transparent_75%)]" />
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(4,7,18,0.5)_0%,rgba(4,7,18,0.78)_35%,rgba(4,7,18,0.78)_65%,rgba(4,7,18,0.55)_100%)]" />
           <div className="flex h-full flex-col items-center justify-center px-5 pb-36 pt-20 text-center sm:pb-24">
             <p
               className="display select-none text-[18.5vw] font-medium leading-[0.85] tracking-[-0.03em] sm:text-[15vw]"
               style={{
-                backgroundImage: `linear-gradient(180deg, rgba(247,243,234,0.35), rgba(214,182,121,0.35)), url(${heroFilm.finalFrame})`,
-                backgroundSize: 'cover',
-                backgroundPosition: '50% 60%',
+                backgroundImage: 'linear-gradient(180deg, #fbf7ee 10%, #e6c98f 55%, #c9a35e 100%)',
+                textShadow: 'none',
+                filter: 'drop-shadow(0 2px 14px rgba(0,0,0,0.55))',
                 WebkitBackgroundClip: 'text',
                 backgroundClip: 'text',
                 color: 'transparent',
-                WebkitTextStroke: '1px rgba(214,182,121,0.45)',
+                
               }}
               aria-label="Excellaa"
             >
               EXCELLAA
             </p>
-            <p className="eyebrow mt-4 text-champagne">Building with Ethos · Since 1987</p>
+            <p className="eyebrow mt-4 text-champagne [text-shadow:0_1px_10px_rgba(0,0,0,0.8)]">Building with Ethos · Since 1987</p>
             {finaleOn && (
               <div className="mt-10 grid w-full max-w-4xl grid-cols-2 gap-6 sm:grid-cols-4">
                 {legacyFigures.map((x) => (
                   <div key={x.label}>
-                    <p className="display text-4xl sm:text-5xl">
+                    <p className="display text-4xl text-ivory sm:text-5xl">
                       <Counter value={x.value} suffix={x.suffix} duration={1.6} />
                     </p>
-                    <p className="mt-2 text-[0.65rem] uppercase tracking-[0.22em] text-mist">{x.label}</p>
+                    <p className="mt-2 text-[0.68rem] font-medium uppercase tracking-[0.2em] text-ivory/90">{x.label}</p>
                   </div>
                 ))}
               </div>
@@ -364,10 +389,10 @@ export function Hero() {
 
         <p
           data-overlay="hint"
-          className="pointer-events-none absolute left-1/2 top-[18%] hidden -translate-x-1/2 items-center gap-2 text-[0.6rem] uppercase tracking-[0.35em] text-ivory/70 md:flex"
+          className="pointer-events-none absolute bottom-32 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-[0.6rem] uppercase tracking-[0.35em] text-ivory/80 [text-shadow:0_1px_8px_rgba(0,0,0,0.6)] sm:bottom-auto sm:top-[18%] sm:flex-row"
           style={{ opacity: 1 }}
         >
-          Scroll to step inside <ArrowDown className="size-3.5 animate-bounce" />
+          <span className="sm:hidden">Swipe up to step inside</span><span className="hidden sm:inline">Scroll to step inside</span> <ArrowDown className="size-3.5 animate-bounce" />
         </p>
 
         {/* Chapter rail */}
@@ -397,8 +422,8 @@ export function Hero() {
                 0{chapter + 1}
                 <span className="text-ivory/40"> / 0{chapters.length}</span>
               </span>
-              <a href="#about" className="hidden items-center gap-2 border border-ivory/25 px-3 py-2 text-[0.62rem] uppercase tracking-[0.22em] text-ivory/75 transition hover:border-champagne hover:text-champagne sm:inline-flex">
-                <LayoutGrid className="size-3.5" /> Skip intro
+              <a href="#about" className="inline-flex items-center gap-2 border border-ivory/30 bg-black/20 px-3 py-2 text-[0.62rem] uppercase tracking-[0.22em] text-ivory/85 backdrop-blur-sm transition hover:border-champagne hover:text-champagne">
+                <LayoutGrid className="size-3.5" /> Skip<span className="hidden sm:inline"> intro</span>
               </a>
             </div>
           </div>

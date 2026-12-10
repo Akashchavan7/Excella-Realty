@@ -11,8 +11,11 @@ export const heroIntro = {
   eyebrow: 'Excellaa Realty · Building with Ethos since 1987',
   line1: 'Arrive like',
   line2: 'you belong.',
-  text: 'Step inside four Excellaa addresses across Pune, from Bavdhan to Mundhwa. Scroll to begin.',
+  text: 'Two signature Excellaa addresses, from the Sahyadri-facing hills of Bavdhan to the skyline of Mundhwa. Scroll to step inside.',
 };
+
+// The film shows a short, curated pair of homes; the other clips stay in /public/hero for later.
+const FEATURED = ['excellaa-primarc', 'excellaa-tremont'];
 
 const stopCopy = [
   {
@@ -37,7 +40,7 @@ const stopCopy = [
   },
 ] as const;
 
-export const heroStops = stopCopy.map((s) => {
+export const heroStops = stopCopy.filter((s) => FEATURED.includes(s.slug)).map((s) => {
   const p = getProject(s.slug);
   if (!p) throw new Error(`hero-film: unknown project ${s.slug}`);
   return { ...s, name: p.name, locality: p.locality, tagline: p.tagline ?? p.summary };
@@ -47,7 +50,7 @@ export type HeroStop = (typeof heroStops)[number];
 
 export const heroFilm = {
   fps: heroFilmFps,
-  segments: heroFilmSegments.map((s) => ({
+  segments: heroFilmSegments.filter((s) => FEATURED.includes(s.stop)).map((s) => ({
     ...s,
     stopIndex: stopCopy.findIndex((c) => c.slug === s.stop),
     src: `/hero/${s.id}.mp4`,
@@ -56,7 +59,7 @@ export const heroFilm = {
     still: `/hero/${s.id}.webp`,
   })),
   /** Last frame of the film: Pune at night, under the closing figures. */
-  finalFrame: `/hero/${heroFilmSegments[heroFilmSegments.length - 1]!.id}-end.webp`,
+  finalFrame: `/hero/${heroFilmSegments.filter((s) => FEATURED.includes(s.stop)).at(-1)!.id}-end.webp`,
 };
 
 export const legacyFigures = [
