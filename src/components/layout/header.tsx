@@ -181,46 +181,47 @@ function MegaColumn({ title, items, className }: { title: string; items: typeof 
 
 function MobileMenu({ onEnquire }: { onEnquire: () => void }) {
   const [projectsOpen, setProjectsOpen] = useState(false);
+  const groups = [
+    { t: 'Ongoing', items: ongoing },
+    { t: 'Upcoming', items: upcoming },
+    { t: 'Completed', items: completed },
+  ];
   return (
     <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 z-[60] bg-navy-950/60" />
-      <Dialog.Content className="fixed inset-0 z-[70] flex flex-col overflow-y-auto bg-navy-950 text-ivory">
+      <Dialog.Overlay className="drawer-scrim fixed inset-0 z-[60] bg-black/55" />
+      <Dialog.Content className="drawer fixed inset-y-0 right-0 z-[70] flex w-[86vw] max-w-sm flex-col overflow-y-auto border-l border-champagne/15 bg-navy-950 text-ivory shadow-2xl">
         <Dialog.Title className="sr-only">Menu</Dialog.Title>
         <Dialog.Description className="sr-only">Site navigation</Dialog.Description>
-        <div className="container-wide flex h-[72px] items-center justify-between">
-          <Logo reversed className="h-9" />
-          <Dialog.Close className="grid size-11 place-items-center rounded-full border border-ivory/25" aria-label="Close menu">
-            <X className="size-5" />
+        <div className="flex h-16 shrink-0 items-center justify-between px-6">
+          <Logo reversed className="h-8" />
+          <Dialog.Close className="grid size-10 place-items-center rounded-full border border-ivory/20" aria-label="Close menu">
+            <X className="size-4" />
           </Dialog.Close>
         </div>
-        <nav aria-label="Mobile" className="container-wide flex-1 py-8">
-          <ul className="divide-y divide-ivory/10">
+        <nav aria-label="Mobile" className="flex-1 px-6 pb-6 pt-2">
+          <ul>
             {primaryNav.map((item) =>
               'mega' in item && item.mega ? (
-                <li key={item.label} className="py-4">
+                <li key={item.label} className="border-b border-ivory/10">
                   <button
                     type="button"
-                    className="flex w-full items-center justify-between display text-4xl"
+                    className="flex w-full items-center justify-between py-4 text-left text-lg text-ivory/95"
                     aria-expanded={projectsOpen}
                     onClick={() => setProjectsOpen((v) => !v)}
                   >
-                    Projects <ChevronDown className={cn('size-6 text-champagne transition-transform', projectsOpen && 'rotate-180')} />
+                    Projects <ChevronDown className={cn('size-4 text-champagne transition-transform', projectsOpen && 'rotate-180')} />
                   </button>
                   {projectsOpen && (
-                    <div className="mt-5 grid gap-6 sm:grid-cols-3">
-                      {[
-                        { t: 'Ongoing', items: ongoing },
-                        { t: 'Upcoming', items: upcoming },
-                        { t: 'Completed', items: completed },
-                      ].map((g) => (
+                    <div className="space-y-5 pb-5">
+                      {groups.map((g) => (
                         <div key={g.t}>
-                          <p className="eyebrow text-champagne/80">{g.t}</p>
-                          <ul className="mt-3 space-y-2">
+                          <p className="eyebrow text-[0.6rem] text-champagne/80">{g.t}</p>
+                          <ul className="mt-2 space-y-1">
                             {g.items.map((p) => (
                               <li key={p.slug}>
                                 <Dialog.Close asChild>
-                                  <Link href={`/projects/${p.slug}`} className="text-lg text-ivory/90">
-                                    {p.name} <span className="text-sm text-mist">· {p.locality.split(',')[0]}</span>
+                                  <Link href={`/projects/${p.slug}`} className="flex items-baseline justify-between gap-3 py-1.5 text-[0.95rem] text-ivory/85">
+                                    {p.name} <span className="text-xs text-mist">{p.locality.split(',')[0]}</span>
                                   </Link>
                                 </Dialog.Close>
                               </li>
@@ -229,17 +230,17 @@ function MobileMenu({ onEnquire }: { onEnquire: () => void }) {
                         </div>
                       ))}
                       <Dialog.Close asChild>
-                        <Link href="/projects" className="text-champagne">
-                          All projects →
+                        <Link href="/projects" className="inline-flex items-center gap-1.5 text-sm text-champagne">
+                          All projects <ArrowUpRight className="size-3.5" />
                         </Link>
                       </Dialog.Close>
                     </div>
                   )}
                 </li>
               ) : (
-                <li key={item.label} className="py-4">
+                <li key={item.label} className="border-b border-ivory/10">
                   <Dialog.Close asChild>
-                    <Link href={item.href} className="display block text-4xl">
+                    <Link href={item.href} className="block py-4 text-lg text-ivory/95">
                       {item.label}
                     </Link>
                   </Dialog.Close>
@@ -248,16 +249,18 @@ function MobileMenu({ onEnquire }: { onEnquire: () => void }) {
             )}
           </ul>
         </nav>
-        <div className="container-wide grid grid-cols-2 gap-3 pb-10">
-          <a href={site.contact.salesPhone.href} className="flex h-12 items-center justify-center gap-2 border border-ivory/20 text-sm">
-            <Phone className="size-4" /> Call
-          </a>
-          <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-2 border border-ivory/20 text-sm">
-            <MessageCircle className="size-4" /> WhatsApp
-          </a>
-          <button type="button" onClick={onEnquire} className="col-span-2 h-12 bg-gold-500 text-xs font-semibold uppercase tracking-[0.22em] text-navy-950">
+        <div className="space-y-3 px-6 pb-8">
+          <button type="button" onClick={onEnquire} className="h-12 w-full bg-gold-500 text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-navy-950">
             Book a site visit
           </button>
+          <div className="grid grid-cols-2 gap-3">
+            <a href={site.contact.salesPhone.href} className="flex h-11 items-center justify-center gap-2 border border-ivory/20 text-sm">
+              <Phone className="size-4 text-champagne" /> Call
+            </a>
+            <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center justify-center gap-2 border border-ivory/20 text-sm">
+              <MessageCircle className="size-4 text-champagne" /> WhatsApp
+            </a>
+          </div>
         </div>
       </Dialog.Content>
     </Dialog.Portal>
