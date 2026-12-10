@@ -109,7 +109,7 @@ type Mode = 'pending' | 'video' | 'stills';
 
 // Captions sit straight on the footage, which is never tinted. Each text block carries a soft neutral halo that
 // fades with it, so the picture is untouched whenever no words are on screen.
-const captionClass = 'absolute inset-0 [text-shadow:0_1px_18px_rgba(0,0,0,0.5)]';
+const captionClass = 'absolute inset-0 [text-shadow:0_1px_18px_rgba(0,0,0,0.55),0_0_3px_rgba(0,0,0,0.4)]';
 
 // Portrait screens get the centre-cropped clips; the answer follows rotation.
 const PORTRAIT = '(max-aspect-ratio: 1/1)';
@@ -121,7 +121,7 @@ const subscribePortrait = (cb: () => void) => {
 const noopSubscribe = () => () => {};
 const saveData = () => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
 
-export function Hero() {
+function DesktopHero() {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { open } = useEnquiry();
@@ -130,7 +130,7 @@ export function Hero() {
   const onClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const mobile = useSyncExternalStore(subscribePortrait, () => window.matchMedia(PORTRAIT).matches, () => false);
   const lite = useSyncExternalStore(noopSubscribe, saveData, () => false);
-  const mode: Mode = !onClient ? 'pending' : reduce || lite ? 'stills' : 'video';
+  const mode: Mode = !onClient ? 'pending' : reduce || lite || mobile ? 'stills' : 'video';
 
   const [loaded, setLoaded] = useState<number[]>([0, 1]);
   const [chapter, setChapter] = useState(0);
@@ -177,11 +177,12 @@ export function Hero() {
           // sit on a still) still read as a camera moving through the scene. Skipped for reduced motion.
           const media = medias.current[i];
           if (media && o > 0) {
-            if (reduce) media.style.transform = '';
+            // Phones get no scroll-driven transform (it janks with the moving browser bars): the stills drift on a CSS loop instead.
+            if (reduce || mobile) media.style.transform = '';
             else {
               const seg = segs[i]!;
               const p = Math.min(1, Math.max(0, (pos - seg.start) / (seg.end - seg.start)));
-              const amp = mobile || mode === 'stills' ? 1 : 0.5;
+              const amp = mode === 'stills' ? 1 : 0.5;
               const scale = 1.04 + 0.1 * amp * p;
               const y = (0.5 - p) * 3.2 * amp;
               const x = (seg.kind === 'in' ? 1 : -1) * (p - 0.5) * 1.6 * amp;
@@ -250,11 +251,11 @@ export function Hero() {
 
   return (
     <section ref={ref} data-hero className="relative bg-navy-950 text-ivory" style={{ height: `${TOTAL + 100}svh` }} aria-label="A journey through Excellaa homes">
-      <div className="sticky top-0 h-[100svh] min-h-[560px] overflow-hidden">
+      <div className="sticky top-0 h-[100svh] overflow-hidden">
         {/* Film layers: later clips sit on top so each can fade in over the one before. */}
         {segs.map((s, i) => (
           <div key={s.id} ref={(el) => void (layers.current[i] = el)} className="absolute inset-0" style={{ opacity: i === 0 ? 1 : 0 }} aria-hidden>
-            <div ref={(el) => void (medias.current[i] = el)} className="absolute inset-0 will-change-transform" style={{ transform: 'scale(1.04)' }}>
+            <div ref={(el) => void (medias.current[i] = el)} className={cn('absolute inset-0', mobile && !reduce ? 'hero-drift' : 'will-change-transform')} style={mobile ? undefined : { transform: 'scale(1.04)' }}>
             {mode === 'video' && (
               <video
                 ref={(el) => void (videos.current[i] = el)}
@@ -297,7 +298,7 @@ export function Hero() {
         ))}
 
         {/* No tint over the footage: only a faint neutral band under the chapter rail. Captions carry their own shade. */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/30 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/60 to-transparent" />
 
         {/* Opening */}
         <div data-overlay="intro" className={captionClass} style={{ opacity: 1 }}>
@@ -307,7 +308,7 @@ export function Hero() {
               <span className="block">{heroIntro.line1}</span>
               <span className="block font-light italic text-champagne">{heroIntro.line2}</span>
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-ivory/90 sm:text-lg">{heroIntro.text}</p>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-ivory sm:text-lg">{heroIntro.text}</p>
           </CaptionBlock>
         </div>
 
@@ -389,7 +390,7 @@ export function Hero() {
 
         <p
           data-overlay="hint"
-          className="pointer-events-none absolute bottom-32 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-[0.6rem] uppercase tracking-[0.35em] text-ivory/80 [text-shadow:0_1px_8px_rgba(0,0,0,0.6)] sm:bottom-auto sm:top-[18%] sm:flex-row"
+          className="pointer-events-none absolute bottom-32 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-[0.6rem] uppercase tracking-[0.35em] text-ivory [text-shadow:0_1px_8px_rgba(0,0,0,0.6)] sm:bottom-auto sm:top-[18%] sm:flex-row"
           style={{ opacity: 1 }}
         >
           <span className="sm:hidden">Swipe up to step inside</span><span className="hidden sm:inline">Scroll to step inside</span> <ArrowDown className="size-3.5 animate-bounce" />
@@ -411,14 +412,14 @@ export function Hero() {
                   <span className="relative block h-px overflow-hidden bg-ivory/20">
                     <span ref={(el) => void (fills.current[i] = el)} className="absolute inset-0 origin-left bg-champagne" style={{ transform: 'scaleX(0)' }} />
                   </span>
-                  <span className={cn('mt-2 hidden truncate text-[0.62rem] uppercase tracking-[0.2em] transition-colors sm:block', chapter === i ? 'text-champagne' : 'text-ivory/70 group-hover:text-ivory')}>
+                  <span className={cn('mt-2 hidden truncate text-[0.62rem] uppercase tracking-[0.2em] transition-colors sm:block', chapter === i ? 'text-champagne' : 'text-ivory/90 group-hover:text-ivory')}>
                     0{i + 1} {c.label}
                   </span>
                 </button>
               ))}
             </nav>
             <div className="flex shrink-0 items-center gap-4">
-              <span className="font-display text-xl tabular-nums text-ivory/80">
+              <span className="font-display text-xl tabular-nums text-ivory">
                 0{chapter + 1}
                 <span className="text-ivory/40"> / 0{chapters.length}</span>
               </span>
@@ -429,7 +430,7 @@ export function Hero() {
           </div>
         </div>
 
-        <p className="pointer-events-none absolute right-5 top-24 text-[0.58rem] uppercase tracking-[0.22em] text-ivory/70 [text-shadow:0_1px_8px_rgba(0,0,0,0.6)] sm:right-10 xl:right-14">
+        <p className="pointer-events-none absolute right-5 top-24 text-[0.58rem] uppercase tracking-[0.22em] text-ivory [text-shadow:0_1px_8px_rgba(0,0,0,0.6)] sm:right-10 xl:right-14">
           Artist&rsquo;s impression<span className="hidden sm:inline"> · AI-assisted visualisation</span>
         </p>
       </div>
@@ -441,9 +442,62 @@ function CaptionBlock({ children }: { children: React.ReactNode }) {
   return (
     <div className="container-wide flex h-full flex-col items-start justify-end pb-44 sm:pb-36">
       <div className="relative isolate">
-        <div aria-hidden className="pointer-events-none absolute -inset-x-16 -inset-y-12 -z-10 rounded-[50%] bg-black/45 blur-3xl sm:-inset-x-24 sm:-inset-y-16" />
+        <div aria-hidden className="pointer-events-none absolute -inset-x-16 -inset-y-12 -z-10 rounded-[50%] bg-black/60 blur-3xl sm:-inset-x-24 sm:-inset-y-16" />
         {children}
       </div>
     </div>
   );
+}
+
+/** Phones: no pinned scroll film. One calm, full-screen opening with the brand line and the two actions. */
+function MobileHero() {
+  const { open } = useEnquiry();
+  const reduce = useReducedMotion();
+  const first = heroFilm.segments[0]!;
+  return (
+    <section data-hero className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden bg-navy-950 text-ivory" aria-label="Excellaa Realty">
+      <div aria-hidden className={cn('absolute inset-0 -z-20', !reduce && 'hero-drift')}>
+        <Image src={first.still} alt="" fill unoptimized priority className="object-cover" />
+      </div>
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(4,7,18,0.6)_0%,rgba(4,7,18,0)_28%,rgba(4,7,18,0.1)_45%,rgba(4,7,18,0.88)_100%)]" />
+      <div className="container-wide pb-28 pt-32 [text-shadow:0_1px_14px_rgba(0,0,0,0.5)]">
+        <p className="eyebrow text-champagne">{heroIntro.eyebrow}</p>
+        <h1 className="display mt-5 text-[3.2rem] leading-[0.98]">
+          <span className="block">{heroIntro.line1}</span>
+          <span className="block font-light italic text-champagne">{heroIntro.line2}</span>
+        </h1>
+        <p className="mt-5 max-w-sm text-base leading-relaxed text-ivory">{heroIntro.text.replace(' Scroll to step inside.', '')}</p>
+        <div className="mt-8 flex flex-col gap-3">
+          <Button asChild size="lg">
+            <a href="#projects">
+              Find your address <ArrowRight />
+            </a>
+          </Button>
+          <Button variant="outlineLight" size="lg" onClick={() => open({ intent: 'site-visit' })}>
+            Book a site visit
+          </Button>
+        </div>
+        <p className="mt-6 text-[0.58rem] uppercase tracking-[0.22em] text-ivory/70">Artist&rsquo;s impression · AI-assisted visualisation</p>
+      </div>
+    </section>
+  );
+}
+
+export function Hero() {
+  const onClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const mobile = useSyncExternalStore(subscribePortrait, () => window.matchMedia(PORTRAIT).matches, () => false);
+  // Before hydration both are in the markup and CSS picks one, so there is no flash on phones.
+  if (!onClient) {
+    return (
+      <>
+        <div className="[@media(max-aspect-ratio:1/1)]:hidden">
+          <DesktopHero />
+        </div>
+        <div className="hidden [@media(max-aspect-ratio:1/1)]:block">
+          <MobileHero />
+        </div>
+      </>
+    );
+  }
+  return mobile ? <MobileHero /> : <DesktopHero />;
 }

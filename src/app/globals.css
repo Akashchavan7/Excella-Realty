@@ -183,3 +183,7 @@
 .drawer-scrim[data-state='open'] { animation: fade-in 0.3s ease-out; }
 .drawer-scrim[data-state='closed'] { animation: fade-out 0.25s ease-in forwards; }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer-scrim { animation: none !important; } }
+
+/* Mobile hero: a slow, time-based push-in that runs on the compositor, independent of scrolling. */
+@keyframes hero-drift { from { transform: scale(1.02) translate3d(0, 0, 0); } to { transform: scale(1.1) translate3d(-1.2%, -1%, 0); } }
+.hero-drift { animation: hero-drift 16s ease-in-out infinite alternate; will-change: transform; backface-visibility: hidden; }
