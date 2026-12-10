@@ -60,7 +60,7 @@ export function Header() {
     <header
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-all duration-700 ease-[var(--ease-lux)]',
-        solid ? 'bg-navy-950/92 shadow-[0_1px_0_rgba(214,182,121,0.15)] backdrop-blur-xl' : 'bg-gradient-to-b from-black/35 to-transparent',
+        solid ? 'bg-navy-950/92 shadow-[0_1px_0_rgba(214,182,121,0.15)] backdrop-blur-xl' : 'bg-gradient-to-b from-navy-950/85 via-navy-950/45 to-transparent [text-shadow:0_1px_10px_rgba(0,0,0,0.6)]',
       )}
       onMouseLeave={closeMega}
     >
@@ -73,7 +73,7 @@ export function Header() {
               <div key={item.label} onMouseEnter={openMega}>
                 <button
                   type="button"
-                  className="flex items-center gap-1.5 px-4 py-3 text-[0.8rem] font-medium tracking-wide text-ivory/85 transition hover:text-champagne"
+                  className="flex items-center gap-1.5 px-4 py-3 text-[0.8rem] font-medium tracking-wide text-ivory transition hover:text-champagne"
                   aria-expanded={megaOpen}
                   aria-controls="mega-projects"
                   onClick={() => setMegaOpen((v) => !v)}
@@ -88,7 +88,7 @@ export function Header() {
                 key={item.label}
                 href={item.href}
                 onMouseEnter={closeMega}
-                className="px-4 py-3 text-[0.8rem] font-medium tracking-wide text-ivory/85 transition hover:text-champagne"
+                className="px-4 py-3 text-[0.8rem] font-medium tracking-wide text-ivory transition hover:text-champagne"
               >
                 {item.label}
               </Link>
@@ -99,7 +99,7 @@ export function Header() {
         <div className="flex items-center gap-2 sm:gap-3">
           <a
             href={site.contact.salesPhone.href}
-            className="hidden items-center gap-2 px-3 text-[0.8rem] text-ivory/80 transition hover:text-champagne lg:flex"
+            className="hidden items-center gap-2 px-3 text-[0.8rem] text-ivory transition hover:text-champagne lg:flex"
           >
             <Phone className="size-4" /> {site.contact.salesPhone.display}
           </a>
